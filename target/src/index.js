@@ -1,15 +1,23 @@
 const CONTROL_URL =
-  "https://raw.githubusercontent.com/ziyu/release-line-example-progressive/control/traffic.json";
+  "https://raw.githubusercontent.com/ziyu/release-line-example-progressive";
 
 let cachedControl = null;
 
-async function loadControl() {
+async function loadControl(controlSha) {
   const now = Date.now();
-  if (cachedControl && now - cachedControl.loadedAt < 1_000) {
+  const controlRef = controlSha ?? "control";
+  if (controlSha && !/^[0-9a-f]{40}$/.test(controlSha)) {
+    throw new Error("Control commit is invalid");
+  }
+  if (
+    cachedControl?.controlRef === controlRef &&
+    now - cachedControl.loadedAt < 1_000
+  ) {
     return cachedControl.value;
   }
+  const cacheBuster = controlSha ? "" : `?second=${Math.floor(now / 1_000)}`;
   const response = await fetch(
-    `${CONTROL_URL}?second=${Math.floor(now / 1_000)}`,
+    `${CONTROL_URL}/${controlRef}/traffic.json${cacheBuster}`,
     {
       headers: { "User-Agent": "release-line-progressive-target" },
       cf: { cacheTtl: 0, cacheEverything: false },
@@ -26,7 +34,7 @@ async function loadControl() {
   ) {
     throw new Error("Control state is invalid");
   }
-  cachedControl = { loadedAt: now, value };
+  cachedControl = { controlRef, loadedAt: now, value };
   return value;
 }
 
@@ -34,7 +42,8 @@ export default {
   async fetch(request) {
     const url = new URL(request.url);
     try {
-      const control = await loadControl();
+      const controlSha = url.searchParams.get("control_sha");
+      const control = await loadControl(controlSha);
       const stage = url.searchParams.get("stage") ?? "probe";
       if (control.failureStage === stage) {
         return Response.json(
@@ -64,6 +73,7 @@ export default {
           bucket,
           candidatePercent: control.candidatePercent,
           candidateDigest: control.candidateDigest,
+          controlSha,
           updatedAt: control.updatedAt,
         },
         {

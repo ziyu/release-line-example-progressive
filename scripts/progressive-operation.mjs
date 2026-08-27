@@ -78,6 +78,7 @@ function controlWorktree() {
 }
 
 function readControl() {
+  execFileSync("git", ["fetch", "origin", "control"], { stdio: "inherit" });
   return JSON.parse(
     execFileSync("git", ["show", "origin/control:traffic.json"], {
       encoding: "utf8",
@@ -104,20 +105,40 @@ function updateControl(update, message) {
     execFileSync("git", ["-C", directory, "commit", "-m", message], {
       stdio: "inherit",
     });
+    const controlSha = execFileSync(
+      "git",
+      ["-C", directory, "rev-parse", "HEAD"],
+      { encoding: "utf8" },
+    ).trim();
     execFileSync("git", ["-C", directory, "push", "origin", "HEAD:control"], {
       stdio: "inherit",
     });
+    return controlSha;
   } finally {
     execFileSync("git", ["worktree", "remove", "--force", directory]);
     rmSync(directory, { recursive: true, force: true });
   }
 }
 
-async function targetRequest(parameters) {
+function resolveControlSha() {
+  const line = execFileSync(
+    "git",
+    ["ls-remote", "origin", "refs/heads/control"],
+    { encoding: "utf8" },
+  ).trim();
+  const controlSha = line.split(/\s+/)[0];
+  if (!/^[0-9a-f]{40}$/.test(controlSha)) {
+    throw new Error("Control branch did not resolve to an immutable commit");
+  }
+  return controlSha;
+}
+
+async function targetRequest(parameters, controlSha) {
   const url = new URL(targetOrigin);
   for (const [key, value] of Object.entries(parameters)) {
     url.searchParams.set(key, String(value));
   }
+  url.searchParams.set("control_sha", controlSha);
   const response = await fetch(url, { headers: { "Cache-Control": "no-cache" } });
   const body = await response.json().catch(() => ({}));
   if (!response.ok || body.ok !== true) {
@@ -128,11 +149,11 @@ async function targetRequest(parameters) {
   return body;
 }
 
-async function waitForTarget(expectedPercent, expectation) {
+async function waitForTarget(expectedPercent, expectation, controlSha) {
   let last = null;
   for (let attempt = 0; attempt < 20; attempt += 1) {
     try {
-      last = await targetRequest(expectation.query);
+      last = await targetRequest(expectation.query, controlSha);
       if (
         last.candidatePercent === expectedPercent &&
         last.served === expectation.served
@@ -249,7 +270,7 @@ async function execute() {
   ) {
     const stage = stageForOperation(operation);
     const percent = percentages[stage];
-    updateControl(
+    const controlSha = updateControl(
       { candidatePercent: percent },
       `shift ${stage} traffic to ${percent}%`,
     );
@@ -259,7 +280,7 @@ async function execute() {
           ? { stage, mode: "preview", bucket: 0 }
           : { stage, bucket: stage === "full" ? 99 : 0 },
       served: "candidate",
-    });
+    }, controlSha);
     const payload = {
       stage,
       "traffic-percent": percent,
@@ -278,6 +299,7 @@ async function execute() {
   } else if (operation.startsWith("observe-progressive-product-")) {
     const stage = stageForOperation(operation);
     const expectedPercent = percentages[stage];
+    const controlSha = resolveControlSha();
     const windowStart = now();
     let candidateResponses = 0;
     for (let bucket = 0; bucket < sampleCount; bucket += 1) {
@@ -285,6 +307,7 @@ async function execute() {
         stage === "preview"
           ? { stage, mode: "preview", bucket: bucket % 100 }
           : { stage, bucket: bucket % 100 },
+        controlSha,
       );
       if (body.candidatePercent !== expectedPercent) {
         throw new Error(
@@ -346,14 +369,14 @@ async function execute() {
     };
   } else if (operation === "restore-progressive-product-baseline") {
     const control = readControl();
-    updateControl(
+    const controlSha = updateControl(
       { candidatePercent: 0, failureStage: null },
       `restore progressive baseline ${control.baselineVersion}`,
     );
     await waitForTarget(0, {
       query: { stage: "rollback", bucket: 0 },
       served: "baseline",
-    });
+    }, controlSha);
     const records = productionRecords(
       control.baselineVersion,
       baselineDigest,
