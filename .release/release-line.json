@@ -1,0 +1,240 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "project": {
+    "id": "release-line-example-progressive",
+    "displayName": "Release Line Progressive Product Example",
+    "adapterId": "release-line-example-progressive",
+    "status": "active",
+    "writeMode": "enabled",
+    "repository": {
+      "provider": "github",
+      "owner": "ziyu",
+      "name": "release-line-example-progressive",
+      "defaultBranch": "main"
+    },
+    "ci": {
+      "provider": "github-actions",
+      "profileId": "release-line-example-progressive-github-actions"
+    },
+    "releaseOutputs": {
+      "productionOrigins": [
+        "https://release-line-example-progressive-target.liziyu1209.workers.dev"
+      ],
+      "previewOrigins": []
+    }
+  },
+  "adapter": {
+    "schemaVersion": 2,
+    "id": "release-line-example-progressive",
+    "displayName": "Release Line progressive Product adapter",
+    "projectKind": "product-monorepo",
+    "releaseContract": {
+      "versionsPath": ".release/versions.json",
+      "componentsPath": ".release/components.json",
+      "ciGatesPath": ".release/ci-gates.json",
+      "prChecksPath": ".github/pr-checks.json"
+    },
+    "publicationPipeline": {
+      "unitKind": "product",
+      "templateId": "progressive-product-production",
+      "templateVersion": 1
+    },
+    "defaultPublicationUnitId": "product",
+    "publicationUnits": [
+      {
+        "id": "product",
+        "displayName": "Progressive Product",
+        "subject": {
+          "kind": "product"
+        },
+        "componentIds": [
+          "web"
+        ],
+        "publicationPipeline": {
+          "unitKind": "product",
+          "templateId": "progressive-product-production",
+          "templateVersion": 1
+        },
+        "targetProfileId": "progressive-worker-target"
+      }
+    ],
+    "requiredWorkflows": [
+      ".github/workflows/release-line-create.yml",
+      ".github/workflows/progressive-freeze.yml",
+      ".github/workflows/progressive-deploy.yml",
+      ".github/workflows/progressive-observe.yml",
+      ".github/workflows/progressive-finalize.yml",
+      ".github/workflows/progressive-rollback.yml"
+    ],
+    "operations": {
+      "create-release-line": {
+        "displayName": "Create progressive runtime line",
+        "inputKind": "release-line",
+        "mutationClass": "repository",
+        "workflowPath": ".github/workflows/release-line-create.yml",
+        "evidenceEvent": "release.progressive.line-created",
+        "artifactPrefix": "progressive-line-",
+        "evidenceFilename": "progressive.line.json"
+      },
+      "freeze-candidate": {
+        "displayName": "Freeze progressive candidate",
+        "inputKind": "attempt-freeze",
+        "mutationClass": "repository",
+        "workflowPath": ".github/workflows/progressive-freeze.yml",
+        "evidenceEvent": "release.progressive.candidate-frozen",
+        "artifactPrefix": "progressive-freeze-",
+        "evidenceFilename": "progressive.freeze.json"
+      },
+      "deploy-production": {
+        "displayName": "Mutate progressive target traffic",
+        "inputKind": "deploy",
+        "mutationClass": "production",
+        "workflowPath": ".github/workflows/progressive-deploy.yml",
+        "evidenceEvent": "release.progressive.traffic-shifted",
+        "artifactPrefix": "progressive-deploy-",
+        "evidenceFilename": "progressive.deploy.json"
+      },
+      "observe-production": {
+        "displayName": "Observe or approve progressive target",
+        "inputKind": "none",
+        "mutationClass": "diagnostic",
+        "workflowPath": ".github/workflows/progressive-observe.yml",
+        "evidenceEvent": "release.progressive.observed",
+        "artifactPrefix": "progressive-observe-",
+        "evidenceFilename": "progressive.observe.json"
+      },
+      "finalize-release": {
+        "displayName": "Finalize progressive Product ProductionRecord",
+        "inputKind": "finalize",
+        "mutationClass": "production",
+        "workflowPath": ".github/workflows/progressive-finalize.yml",
+        "evidenceEvent": "release.progressive.finalized",
+        "artifactPrefix": "progressive-finalize-",
+        "evidenceFilename": "progressive.finalize.json"
+      },
+      "rollback-production": {
+        "displayName": "Restore frozen progressive baseline",
+        "inputKind": "rollback",
+        "mutationClass": "production",
+        "workflowPath": ".github/workflows/progressive-rollback.yml",
+        "evidenceEvent": "release.progressive.rolled-back",
+        "artifactPrefix": "progressive-rollback-",
+        "evidenceFilename": "progressive.rollback.json"
+      }
+    },
+    "capabilities": {
+      "repositoryRead": true,
+      "releaseReadiness": false,
+      "evidenceIngestion": true,
+      "workflowDispatch": true,
+      "productionDispatch": true,
+      "releaseMutation": false,
+      "releaseLineMutation": false
+    }
+  },
+  "ciProfile": {
+    "schemaVersion": 1,
+    "id": "release-line-example-progressive-github-actions",
+    "projectAdapterId": "release-line-example-progressive",
+    "provider": "github-actions",
+    "capabilities": {
+      "releaseReadiness": false,
+      "evidenceIngestion": true,
+      "workflowDispatch": true,
+      "productionDispatch": true
+    },
+    "connection": null,
+    "checks": {
+      "release-line-create": {
+        "workflowPath": ".github/workflows/release-line-create.yml"
+      },
+      "progressive-freeze": {
+        "workflowPath": ".github/workflows/progressive-freeze.yml"
+      },
+      "progressive-deploy": {
+        "workflowPath": ".github/workflows/progressive-deploy.yml"
+      },
+      "progressive-observe": {
+        "workflowPath": ".github/workflows/progressive-observe.yml"
+      },
+      "progressive-finalize": {
+        "workflowPath": ".github/workflows/progressive-finalize.yml"
+      },
+      "progressive-rollback": {
+        "workflowPath": ".github/workflows/progressive-rollback.yml"
+      }
+    },
+    "operations": {
+      "create-release-line": {
+        "workflowPath": ".github/workflows/release-line-create.yml",
+        "artifactNameTemplate": "progressive-line-{{runId}}"
+      },
+      "freeze-candidate": {
+        "workflowPath": ".github/workflows/progressive-freeze.yml",
+        "artifactNameTemplate": "progressive-freeze-{{runId}}"
+      },
+      "deploy-production": {
+        "workflowPath": ".github/workflows/progressive-deploy.yml",
+        "artifactNameTemplate": "progressive-deploy-{{runId}}"
+      },
+      "observe-production": {
+        "workflowPath": ".github/workflows/progressive-observe.yml",
+        "artifactNameTemplate": "progressive-observe-{{runId}}"
+      },
+      "finalize-release": {
+        "workflowPath": ".github/workflows/progressive-finalize.yml",
+        "artifactNameTemplate": "progressive-finalize-{{runId}}"
+      },
+      "rollback-production": {
+        "workflowPath": ".github/workflows/progressive-rollback.yml",
+        "artifactNameTemplate": "progressive-rollback-{{runId}}"
+      }
+    }
+  },
+  "packageManagerProfiles": [],
+  "progressiveTargetProfiles": [
+    {
+      "schemaVersion": 1,
+      "id": "progressive-worker-target",
+      "provider": "cloudflare-worker-github-control",
+      "targetOrigin": "https://release-line-example-progressive-target.liziyu1209.workers.dev",
+      "controlRepository": "ziyu/release-line-example-progressive",
+      "traffic": {
+        "previewPercent": 0,
+        "canaryPercent": 10,
+        "rampPercent": 50,
+        "fullPercent": 100
+      },
+      "observation": {
+        "sampleCount": 100,
+        "timeoutSeconds": 120
+      }
+    }
+  ],
+  "externalResourcePolicy": {
+    "schemaVersion": 1,
+    "policyId": "release-line-example-progressive-resources",
+    "version": 1,
+    "activationMode": "enabled",
+    "denyIdentityTokens": [
+      "webox"
+    ],
+    "allowedProjects": [
+      {
+        "projectId": "release-line-example-progressive",
+        "repository": "ziyu/release-line-example-progressive",
+        "resources": [
+          {
+            "resourceKind": "repository",
+            "identity": "ziyu/release-line-example-progressive"
+          },
+          {
+            "resourceKind": "release-output",
+            "identity": "https://release-line-example-progressive-target.liziyu1209.workers.dev/"
+          }
+        ]
+      }
+    ]
+  }
+}

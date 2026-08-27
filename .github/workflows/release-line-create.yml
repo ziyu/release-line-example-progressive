@@ -1,0 +1,19 @@
+name: Release Line Create Contract
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        required: true
+        type: string
+      workflow_id:
+        required: true
+        type: string
+
+run-name: "${{ inputs.operation }} [${{ inputs.workflow_id }}]"
+
+jobs:
+  contract-only:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Runtime v2 creates the line in D1 without provider mutation."

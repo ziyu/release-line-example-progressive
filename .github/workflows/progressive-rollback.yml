@@ -1,0 +1,62 @@
+name: Progressive Baseline Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation: { required: true, type: string }
+      workflow_id: { required: true, type: string }
+      source_sha: { required: true, type: string }
+      version: { required: true, type: string }
+      target_origin: { required: true, type: string }
+      preview_percent: { required: true, type: string }
+      canary_percent: { required: true, type: string }
+      ramp_percent: { required: true, type: string }
+      full_percent: { required: true, type: string }
+      observation_samples: { required: true, type: string }
+      observation_timeout_seconds: { required: true, type: string }
+      operation_id: { required: true, type: string }
+      operation_contract_digest: { required: true, type: string }
+      requested_by: { required: true, type: string }
+      candidate_identity: { required: true, type: string }
+      target_identity: { required: false, type: string }
+      baseline_identity: { required: true, type: string }
+
+run-name: "${{ inputs.operation }} [${{ inputs.workflow_id }}]"
+
+permissions:
+  contents: write
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: "${{ inputs.source_sha }}"
+      - name: Restore baseline traffic and emit ProductionRecord
+        env:
+          OPERATION: "${{ inputs.operation }}"
+          WORKFLOW_ID: "${{ inputs.workflow_id }}"
+          SOURCE_SHA: "${{ inputs.source_sha }}"
+          VERSION: "${{ inputs.version }}"
+          TARGET_ORIGIN: "${{ inputs.target_origin }}"
+          PREVIEW_PERCENT: "${{ inputs.preview_percent }}"
+          CANARY_PERCENT: "${{ inputs.canary_percent }}"
+          RAMP_PERCENT: "${{ inputs.ramp_percent }}"
+          FULL_PERCENT: "${{ inputs.full_percent }}"
+          OBSERVATION_SAMPLES: "${{ inputs.observation_samples }}"
+          OBSERVATION_TIMEOUT_SECONDS: "${{ inputs.observation_timeout_seconds }}"
+          OPERATION_ID: "${{ inputs.operation_id }}"
+          OPERATION_CONTRACT_DIGEST: "${{ inputs.operation_contract_digest }}"
+          REQUESTED_BY: "${{ inputs.requested_by }}"
+          CANDIDATE_IDENTITY: "${{ inputs.candidate_identity }}"
+          TARGET_IDENTITY: "${{ inputs.target_identity }}"
+          BASELINE_IDENTITY: "${{ inputs.baseline_identity }}"
+          EVIDENCE_FILENAME: progressive.rollback.json
+          WORKFLOW_PATH: .github/workflows/progressive-rollback.yml
+        run: node scripts/progressive-operation.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: "progressive-rollback-${{ github.run_id }}"
+          path: out/progressive.rollback.json
+          if-no-files-found: error
