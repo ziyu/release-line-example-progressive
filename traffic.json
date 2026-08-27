@@ -5,7 +5,7 @@
   "candidateVersion": "1.0.0",
   "candidateSourceSha": "3f8d36eb44f358c030538492572f1e144fb52543",
   "candidateDigest": "sha256:0796cd7491d3ae5af66d6e2511592e7e786824ac91c232aaa3b21752db5030b3",
-  "candidatePercent": 10,
+  "candidatePercent": 50,
   "failureStage": null,
-  "updatedAt": "2026-08-27T04:03:36.959Z"
+  "updatedAt": "2026-08-27T04:04:42.467Z"
 }
