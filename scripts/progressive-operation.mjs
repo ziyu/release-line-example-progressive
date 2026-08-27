@@ -30,6 +30,7 @@ const runId = required("GITHUB_RUN_ID");
 const workflowPath = required("WORKFLOW_PATH");
 const baselineIdentity = process.env.BASELINE_IDENTITY?.trim() ?? "";
 const candidateIdentity = process.env.CANDIDATE_IDENTITY?.trim() ?? "";
+const targetIdentity = process.env.TARGET_IDENTITY?.trim() ?? "";
 const sampleCount = Number(process.env.OBSERVATION_SAMPLES ?? "100");
 const percentages = {
   preview: Number(process.env.PREVIEW_PERCENT ?? "0"),
@@ -61,6 +62,9 @@ const recordDigest = (record) => sha256(JSON.stringify(canonical(record)));
 const candidateDigest = candidateIdentity
   ? digestFromIdentity(candidateIdentity, "candidate identity")
   : sha256(`${sourceSha}:${version}:progressive-candidate`);
+const abandonedDigest = targetIdentity
+  ? digestFromIdentity(targetIdentity, "target identity")
+  : candidateDigest;
 const baselineDigest = digestFromIdentity(
   baselineIdentity,
   "baseline identity",
@@ -384,7 +388,7 @@ async function execute() {
     );
     evidence = {
       "restored-production-record-digest": records.productDigest,
-      "abandoned-production-record-digest": candidateDigest,
+      "abandoned-production-record-digest": abandonedDigest,
       "traffic-percent": 0,
       "restored-at": observedAt,
     };
