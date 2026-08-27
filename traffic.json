@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "baselineVersion": "0.9.0",
+  "baselineDigest": "sha256:a1fbe9c93aa1868dd403e01466ca08dbe3522b459a2949c8f425fa9e92822ab5",
+  "candidateVersion": null,
+  "candidateSourceSha": null,
+  "candidateDigest": null,
+  "candidatePercent": 0,
+  "failureStage": null,
+  "updatedAt": "2026-08-27T03:30:00.000Z"
+}
