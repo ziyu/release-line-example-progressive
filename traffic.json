@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "baselineVersion": "0.9.0",
   "baselineDigest": "sha256:a1fbe9c93aa1868dd403e01466ca08dbe3522b459a2949c8f425fa9e92822ab5",
-  "candidateVersion": null,
-  "candidateSourceSha": null,
-  "candidateDigest": null,
+  "candidateVersion": "1.0.0",
+  "candidateSourceSha": "ad9e2f2f1bbc1dc84f126e51a6d0fdac32f9d199",
+  "candidateDigest": "sha256:2e598ae03ea2b67285eb7a8e5c632d2bc733009371cbe4e36a73e15c2dcbd33a",
   "candidatePercent": 0,
   "failureStage": null,
-  "updatedAt": "2026-08-27T03:30:00.000Z"
+  "updatedAt": "2026-08-27T03:48:51.829Z"
 }
